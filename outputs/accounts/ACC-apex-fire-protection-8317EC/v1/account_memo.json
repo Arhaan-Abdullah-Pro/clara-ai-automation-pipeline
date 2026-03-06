@@ -1,0 +1,53 @@
+{
+  "account_id": "ACC-apex-fire-protection-8317EC",
+  "company_name": "Apex Fire Protection Services\nDate",
+  "business_hours": {
+    "days": "Monday-Friday",
+    "start": "8 AM",
+    "end": "5 PM",
+    "timezone": "EASTERN"
+  },
+  "office_address": null,
+  "services_supported": [
+    "Fire Protection",
+    "Sprinkler",
+    "Alarm",
+    "Inspection",
+    "Suppression",
+    "Monitoring",
+    "Service Calls"
+  ],
+  "emergency_definition": [
+    "Sprinkler leak or uncontrolled water flow",
+    "Fire alarm activation or smoke detection",
+    "Carbon monoxide alarm"
+  ],
+  "emergency_routing_rules": {
+    "primary_contact": null,
+    "primary_phone": null,
+    "order": [],
+    "fallback": "Leave voicemail and notify dispatch by email"
+  },
+  "non_emergency_routing_rules": {
+    "action": "Take message and schedule callback during business hours",
+    "destination": null,
+    "notes": null
+  },
+  "call_transfer_rules": {
+    "timeout_seconds": 30,
+    "retries": 2,
+    "message_if_transfer_fails": "I was unable to reach our team directly. I've taken your information and someone will follow up with you shortly."
+  },
+  "integration_constraints": [
+    "Do not create jobs in ServiceTrade without explicit approval",
+    "Never create a sprinkler job directly"
+  ],
+  "after_hours_flow_summary": "Greet caller, identify emergency vs non-emergency, collect contact info, attempt transfer if emergency, confirm follow-up.",
+  "office_hours_flow_summary": "Greet caller, identify purpose, collect name and number, transfer to appropriate team or take message.",
+  "questions_or_unknowns": [
+    "Business hours not confirmed",
+    "Emergency routing contacts not specified"
+  ],
+  "notes": "Extracted via rule-based fallback \u2014 review and verify all fields.",
+  "_extraction_method": "rule_based_fallback"
+}

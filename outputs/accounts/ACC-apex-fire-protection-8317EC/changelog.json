@@ -1,0 +1,85 @@
+{
+  "account_id": "ACC-apex-fire-protection-8317EC",
+  "generated_at": "2026-03-06T09:08:49.543736Z",
+  "from_version": "v1",
+  "to_version": "v2",
+  "summary": {
+    "total_fields_changed": 7,
+    "fields_confirmed_from_demo": 1,
+    "fields_overridden_by_onboarding": 6,
+    "fields_newly_added": 0,
+    "questions_resolved": 0,
+    "agent_prompt_regenerated": true
+  },
+  "confirmed_fields": [
+    {
+      "field": "emergency_routing_rules.primary_phone",
+      "confirmed_value": "614-555-0192"
+    }
+  ],
+  "overridden_fields": [
+    {
+      "field": "integration_constraints",
+      "demo_value": [
+        "Do not create jobs in ServiceTrade without explicit approval",
+        "Never create a sprinkler job directly"
+      ],
+      "onboarding_value": [
+        "Do not create jobs in ServiceTrade without explicit approval"
+      ]
+    },
+    {
+      "field": "call_transfer_rules.timeout_seconds",
+      "demo_value": 30,
+      "onboarding_value": 45
+    },
+    {
+      "field": "business_hours.end",
+      "demo_value": "5 PM",
+      "onboarding_value": "5:30 PM"
+    },
+    {
+      "field": "business_hours.start",
+      "demo_value": "8 AM",
+      "onboarding_value": "7:30 AM"
+    },
+    {
+      "field": "services_supported",
+      "demo_value": [
+        "Fire Protection",
+        "Sprinkler",
+        "Alarm",
+        "Inspection",
+        "Suppression",
+        "Monitoring",
+        "Service Calls"
+      ],
+      "onboarding_value": [
+        "Fire Protection",
+        "Sprinkler",
+        "Alarm",
+        "Inspection",
+        "Suppression",
+        "Extinguisher"
+      ]
+    },
+    {
+      "field": "questions_or_unknowns",
+      "demo_value": [
+        "Business hours not confirmed",
+        "Emergency routing contacts not specified"
+      ],
+      "onboarding_value": [
+        "Emergency routing contacts not specified",
+        "Business hours not confirmed"
+      ]
+    }
+  ],
+  "newly_added_fields": [],
+  "resolved_questions": [],
+  "remaining_questions": [
+    "Emergency routing contacts not specified",
+    "Business hours not confirmed"
+  ],
+  "notes": "v2 generated from onboarding call. All overridden fields were demo-derived assumptions replaced by confirmed values. Agent prompt was regenerated from updated memo."
+}

@@ -1,0 +1,57 @@
+DEMO CALL TRANSCRIPT
+Account: Apex Fire Protection Services
+Date: [Demo Call]
+Participants: Sales Rep (Clara Answers), Prospect (Mike Donovan - Operations Manager)
+
+---
+
+Sales Rep: Hi, thank you for taking the time today. I'm going to walk you through how Clara Answers could work for a business like yours. Before I do that, can you tell me a little about how your phones are handled right now?
+
+Mike: Sure. So we're Apex Fire Protection Services, based out of Columbus, Ohio. We do fire suppression systems, sprinkler installation and service, and fire alarm monitoring. Probably sixty percent of our calls are scheduling-related, but we get emergency calls too — sprinkler leaks, suppression system failures, things like that.
+
+Sales Rep: And those emergency calls, do they come after hours as well?
+
+Mike: Oh yeah, we're a 24/7 operation for emergencies. Our office is open Monday through Friday, 8 AM to 5 PM Eastern. But after hours, if someone has a sprinkler head that's blown or a suppression system that's triggered, we need to be reached immediately.
+
+Sales Rep: How do you handle that routing today?
+
+Mike: We have an on-call dispatcher. When someone calls after hours, they're supposed to get routed to our answering service, which then pages our dispatcher. The problem is the answering service is slow, and we've had customers wait 10 or 15 minutes before anyone called them back. For a sprinkler leak, that's way too long.
+
+Sales Rep: That makes sense. With Clara, the AI agent would answer immediately, confirm whether it's an emergency within the first 30 seconds, collect the caller's name, phone, and address, and then attempt to transfer directly to your on-call dispatcher — no intermediary.
+
+Mike: That's exactly what we need. What happens if the transfer doesn't go through?
+
+Sales Rep: Clara would tell the caller it couldn't reach the team directly and assure them that someone would call them back urgently. It would log all the information in your system. We'd work with you on the exact fallback message.
+
+Mike: We'd want it to say something like — that our emergency dispatcher has been notified and will call back within 10 minutes. We can't make that promise if we're not sure, but that's the intent.
+
+Sales Rep: Got it. We'd keep the language aligned with what you can actually commit to. Do you use any field service management software we should know about?
+
+Mike: Yeah, we use ServiceTrade. One thing we'd want to be careful about — for sprinkler jobs specifically, those have to go through our project manager before anything gets created in ServiceTrade. So the AI should never create a sprinkler job directly.
+
+Sales Rep: Understood. That's a constraint we'd document — the agent would collect info only, and your team handles the job creation.
+
+Mike: Right. For regular service calls and inspections, that's fine to log. Just not sprinkler installs or suppression system jobs.
+
+Sales Rep: Makes sense. What's the address for your main office?
+
+Mike: 4220 Industrial Parkway, Columbus, Ohio 43207.
+
+Sales Rep: Great. And just to confirm — what triggers a true emergency from your perspective? Sounds like sprinkler activation is one.
+
+Mike: Sprinkler head activating or leaking, fire suppression system triggered, fire alarm panel showing active fault, and CO alarm. Those four would be our emergency triggers.
+
+Sales Rep: Perfect. We'll build that into the routing logic. Anything else you want Clara to handle during office hours?
+
+Mike: General service requests, inspection scheduling, and billing questions — billing can just go to voicemail or a message. The agent doesn't need to handle billing directly.
+
+Sales Rep: That all makes sense. Let me show you a quick demo of what this sounds like in practice...
+
+[DEMO INTERACTION SEGMENT - omitted from transcript]
+
+Mike: Yeah I like that. The voice sounds natural. My main concern is making sure the emergency routing is fast and reliable.
+
+Sales Rep: Absolutely. That's the core use case we'd optimize for.
+
+---
+END OF TRANSCRIPT

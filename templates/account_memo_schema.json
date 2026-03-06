@@ -1,0 +1,93 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Clara Answers Account Memo",
+  "description": "Structured account configuration extracted from demo and onboarding calls",
+  "type": "object",
+  "required": ["account_id", "company_name"],
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "description": "Auto-generated stable ID. Format: ACC-<slug>-<hash>",
+      "example": "ACC-apex-fire-8317EC"
+    },
+    "company_name": {
+      "type": ["string", "null"],
+      "description": "Full legal or operating name of the client business"
+    },
+    "business_hours": {
+      "type": "object",
+      "properties": {
+        "days": { "type": ["string", "null"], "example": "Monday-Friday" },
+        "start": { "type": ["string", "null"], "example": "8:00 AM" },
+        "end": { "type": ["string", "null"], "example": "5:00 PM" },
+        "timezone": { "type": ["string", "null"], "example": "EST" }
+      }
+    },
+    "office_address": {
+      "type": ["string", "null"],
+      "description": "Full street address of the business"
+    },
+    "services_supported": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "List of service types the agent handles"
+    },
+    "emergency_definition": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Explicit list of situations that count as emergencies requiring immediate escalation"
+    },
+    "emergency_routing_rules": {
+      "type": "object",
+      "properties": {
+        "primary_contact": { "type": ["string", "null"] },
+        "primary_phone": { "type": ["string", "null"] },
+        "order": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Escalation steps in order"
+        },
+        "fallback": {
+          "type": ["string", "null"],
+          "description": "What to do if all escalation attempts fail"
+        }
+      }
+    },
+    "non_emergency_routing_rules": {
+      "type": "object",
+      "properties": {
+        "action": { "type": ["string", "null"] },
+        "destination": { "type": ["string", "null"] },
+        "notes": { "type": ["string", "null"] }
+      }
+    },
+    "call_transfer_rules": {
+      "type": "object",
+      "properties": {
+        "timeout_seconds": { "type": ["integer", "null"] },
+        "retries": { "type": ["integer", "null"] },
+        "message_if_transfer_fails": { "type": ["string", "null"] }
+      }
+    },
+    "integration_constraints": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Rules about what the agent must NOT do in connected systems"
+    },
+    "after_hours_flow_summary": {
+      "type": ["string", "null"]
+    },
+    "office_hours_flow_summary": {
+      "type": ["string", "null"]
+    },
+    "questions_or_unknowns": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Only truly missing critical fields — no speculation"
+    },
+    "notes": {
+      "type": ["string", "null"],
+      "description": "Brief freeform notes about this account"
+    }
+  }
+}

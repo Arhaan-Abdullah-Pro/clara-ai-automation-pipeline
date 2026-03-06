@@ -1,0 +1,312 @@
+{
+  "name": "Clara Answers - Full Pipeline (A + B)",
+  "nodes": [
+    {
+      "id": "webhook_demo",
+      "name": "Webhook: Demo Transcript Upload",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [200, 300],
+      "parameters": {
+        "path": "demo-transcript",
+        "httpMethod": "POST",
+        "responseMode": "responseNode",
+        "options": {
+          "binaryData": true
+        }
+      },
+      "notes": "Accepts multipart form upload with fields: transcript_text (string) or file (binary), and optionally account_id"
+    },
+    {
+      "id": "extract_account_memo",
+      "name": "Extract Account Memo (Groq LLM)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [450, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "Bearer {{$credentials.groqApiKey}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "body": {
+          "model": "llama-3.1-8b-instant",
+          "temperature": 0.1,
+          "max_tokens": 2000,
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a precise data extraction assistant for Clara Answers. Extract structured information from call transcripts into a JSON object. Extract ONLY what is explicitly stated. Return ONLY valid JSON."
+            },
+            {
+              "role": "user",
+              "content": "Extract account memo fields from this transcript. Return only JSON.\n\nTRANSCRIPT:\n{{ $json.transcript_text }}"
+            }
+          ]
+        }
+      },
+      "notes": "Calls Groq free-tier API. Falls back to rule-based extraction if API unavailable."
+    },
+    {
+      "id": "parse_memo_json",
+      "name": "Parse & Validate Memo JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 300],
+      "parameters": {
+        "jsCode": "const raw = $input.item.json.choices[0].message.content;\nconst cleaned = raw.replace(/```json|```/g, '').trim();\nlet memo;\ntry {\n  memo = JSON.parse(cleaned);\n} catch(e) {\n  throw new Error('Failed to parse LLM response as JSON: ' + cleaned.substring(0, 200));\n}\n\n// Assign account_id\nconst companyName = memo.company_name || 'unknown';\nconst slug = companyName.toLowerCase().replace(/[^a-z0-9]+/g, '-').substring(0, 20);\nconst hash = require('crypto').createHash('md5').update(companyName).digest('hex').substring(0, 6).toUpperCase();\nmemo.account_id = `ACC-${slug}-${hash}`;\nmemo._extraction_method = 'groq_llm';\nmemo._pipeline_version = 'v1';\nmemo._generated_at = new Date().toISOString();\n\nreturn [{ json: memo }];"
+      }
+    },
+    {
+      "id": "generate_agent_spec",
+      "name": "Generate Retell Agent Spec v1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [950, 300],
+      "parameters": {
+        "jsCode": "const memo = $input.item.json;\nconst bh = memo.business_hours || {};\nconst er = memo.emergency_routing_rules || {};\nconst ctr = memo.call_transfer_rules || {};\nconst company = memo.company_name || 'the company';\n\nconst systemPrompt = `You are Clara, professional AI receptionist for ${company}.\nBusiness hours: ${bh.days || 'Mon-Fri'}, ${bh.start || '8AM'} to ${bh.end || '5PM'} ${bh.timezone || 'local'}.\n\nOFFICE HOURS FLOW:\n1. Greet: 'Thank you for calling ${company}, this is Clara. How can I help you?'\n2. Identify purpose\n3. Collect name and callback number\n4. Route: emergencies to on-call, others take message or transfer\n5. Confirm next steps\n6. 'Anything else?' then close\n\nAFTER HOURS FLOW:\n1. Greet and state office is closed\n2. Ask purpose\n3. Confirm emergency status\n4. EMERGENCY: collect name, phone, address immediately. Attempt transfer to ${er.primary_phone || '[on-call]'}. If fails: apologize and assure urgent follow-up.\n5. NON-EMERGENCY: take message, confirm business-hours follow-up\n6. Close\n\nEMERGENCIES: ${(memo.emergency_definition || []).join('; ') || 'Active fire, water leak, life-safety failure'}\nNEVER mention function calls, tools, or transfers by name.\nNEVER invent routing details not confirmed.`;\n\nconst spec = {\n  agent_name: `Clara - ${company}`,\n  version: 'v1',\n  source: 'demo',\n  generated_at: new Date().toISOString(),\n  system_prompt: systemPrompt,\n  voice_config: { voice_name: 'Rachel', style: 'professional_warm', speed: 1.0 },\n  llm_config: { model: 'gpt-4o', temperature: 0.3 },\n  key_variables: {\n    timezone: bh.timezone,\n    business_hours: { days: bh.days, start: bh.start, end: bh.end },\n    office_address: memo.office_address,\n    emergency_primary_phone: er.primary_phone,\n    transfer_timeout_seconds: ctr.timeout_seconds || 30\n  },\n  call_transfer_protocol: {\n    initiation_phrase: 'Let me connect you with our team.',\n    timeout_seconds: ctr.timeout_seconds || 30,\n    on_failure: ctr.message_if_transfer_fails || 'I was unable to reach our team. Someone will follow up shortly.'\n  },\n  integration_constraints: memo.integration_constraints || []\n};\n\nreturn [{ json: { memo, agent_spec: spec, account_id: memo.account_id } }];"
+      }
+    },
+    {
+      "id": "save_to_github",
+      "name": "Save to GitHub Repo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1200, 200],
+      "parameters": {
+        "method": "PUT",
+        "url": "https://api.github.com/repos/{{ $env.GITHUB_REPO }}/contents/outputs/accounts/{{ $json.account_id }}/v1/account_memo.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "token {{ $env.GITHUB_TOKEN }}" },
+            { "name": "Accept", "value": "application/vnd.github.v3+json" }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "body": {
+          "message": "Add v1 account memo for {{ $json.account_id }}",
+          "content": "={{ Buffer.from(JSON.stringify($json.memo, null, 2)).toString('base64') }}"
+        }
+      },
+      "notes": "Saves JSON to GitHub repo. Requires GITHUB_TOKEN and GITHUB_REPO env vars. Use local file fallback if no GitHub access."
+    },
+    {
+      "id": "save_agent_spec_github",
+      "name": "Save Agent Spec to GitHub",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1200, 400],
+      "parameters": {
+        "method": "PUT",
+        "url": "https://api.github.com/repos/{{ $env.GITHUB_REPO }}/contents/outputs/accounts/{{ $json.account_id }}/v1/agent_spec.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "token {{ $env.GITHUB_TOKEN }}" },
+            { "name": "Accept", "value": "application/vnd.github.v3+json" }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "body": {
+          "message": "Add v1 agent spec for {{ $json.account_id }}",
+          "content": "={{ Buffer.from(JSON.stringify($json.agent_spec, null, 2)).toString('base64') }}"
+        }
+      }
+    },
+    {
+      "id": "create_github_issue",
+      "name": "Create GitHub Issue (Task Tracker)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1450, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/{{ $env.GITHUB_REPO }}/issues",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "token {{ $env.GITHUB_TOKEN }}" },
+            { "name": "Accept", "value": "application/vnd.github.v3+json" }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "body": {
+          "title": "[Demo] {{ $json.memo.company_name }} — v1 agent pending onboarding",
+          "body": "**Account ID:** {{ $json.account_id }}\n**Company:** {{ $json.memo.company_name }}\n**Status:** v1 draft created from demo call\n**Open questions:** {{ $json.memo.questions_or_unknowns.length }}\n\n**Next step:** Onboarding call to confirm routing details and generate v2.\n\n**Questions to resolve:**\n{{ $json.memo.questions_or_unknowns.map(q => '- ' + q).join('\\n') }}",
+          "labels": ["demo-complete", "awaiting-onboarding"]
+        }
+      },
+      "notes": "Creates a tracking issue in GitHub. Replace with Asana/Notion API call if preferred. GitHub Issues is free and requires no extra setup."
+    },
+    {
+      "id": "webhook_onboarding",
+      "name": "Webhook: Onboarding Transcript Upload",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [200, 650],
+      "parameters": {
+        "path": "onboarding-transcript",
+        "httpMethod": "POST",
+        "responseMode": "responseNode"
+      },
+      "notes": "Accepts: transcript_text (string) and account_id (string, required)"
+    },
+    {
+      "id": "load_v1_memo",
+      "name": "Load v1 Memo from GitHub",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [450, 650],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.github.com/repos/{{ $env.GITHUB_REPO }}/contents/outputs/accounts/{{ $json.account_id }}/v1/account_memo.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "token {{ $env.GITHUB_TOKEN }}" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "extract_onboarding_memo",
+      "name": "Extract Onboarding Updates (Groq)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [700, 650],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendBody": true,
+        "contentType": "json",
+        "body": {
+          "model": "llama-3.1-8b-instant",
+          "temperature": 0.1,
+          "max_tokens": 2000,
+          "messages": [
+            {
+              "role": "system",
+              "content": "Extract account configuration from this onboarding call transcript. This is an onboarding call — details here are authoritative and override any previous demo assumptions. Return only valid JSON matching the account memo schema."
+            },
+            {
+              "role": "user",
+              "content": "TRANSCRIPT:\n{{ $json.transcript_text }}\n\nReturn only the JSON object."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apply_patch_generate_v2",
+      "name": "Apply Patch → Generate v2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [950, 650],
+      "parameters": {
+        "jsCode": "// Load v1 memo (decoded from GitHub response)\nconst githubContent = $('load_v1_memo').item.json;\nconst v1Memo = JSON.parse(Buffer.from(githubContent.content, 'base64').toString());\n\n// Parse onboarding extraction\nconst raw = $input.item.json.choices[0].message.content.replace(/```json|```/g, '').trim();\nconst onboardingMemo = JSON.parse(raw);\n\n// Smart merge: onboarding wins over demo, but null/empty onboarding values don't overwrite\nfunction isEmptyVal(v) { return v === null || v === '' || (Array.isArray(v) && !v.length) || (typeof v === 'object' && v && !Array.isArray(v) && !Object.keys(v).length); }\n\nfunction smartMerge(base, update) {\n  if (typeof base !== 'object' || typeof update !== 'object') return isEmptyVal(update) ? base : update;\n  if (Array.isArray(base) && Array.isArray(update)) return isEmptyVal(update) ? base : update;\n  const result = {...base};\n  for (const [k, v] of Object.entries(update)) {\n    if (k === 'account_id') continue;\n    if (isEmptyVal(v)) continue;\n    result[k] = (typeof v === 'object' && !Array.isArray(v)) ? smartMerge(base[k] || {}, v) : v;\n  }\n  return result;\n}\n\nconst v2Memo = smartMerge(v1Memo, onboardingMemo);\nv2Memo.account_id = v1Memo.account_id;\nv2Memo._pipeline_version = 'v2';\nv2Memo._generated_at = new Date().toISOString();\n\n// Generate simple diff\nconst changes = [];\nfor (const key of Object.keys(v2Memo)) {\n  if (key.startsWith('_')) continue;\n  const oldVal = JSON.stringify(v1Memo[key]);\n  const newVal = JSON.stringify(v2Memo[key]);\n  if (oldVal !== newVal) changes.push({ field: key, old: v1Memo[key], new: v2Memo[key] });\n}\n\nconst changelog = {\n  account_id: v1Memo.account_id,\n  from_version: 'v1', to_version: 'v2',\n  generated_at: new Date().toISOString(),\n  changes_count: changes.length,\n  changes: changes\n};\n\nreturn [{ json: { v1Memo, v2Memo, changelog, account_id: v1Memo.account_id } }];"
+      }
+    },
+    {
+      "id": "save_v2_outputs",
+      "name": "Save v2 Memo + Spec + Changelog",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [1200, 650],
+      "parameters": {
+        "batchSize": 1
+      },
+      "notes": "In production: use HTTP Request nodes to PUT v2/account_memo.json, v2/agent_spec.json, and changelog.json to GitHub (same pattern as Pipeline A save nodes)"
+    },
+    {
+      "id": "respond_a",
+      "name": "Respond: Pipeline A Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1700, 300],
+      "parameters": {
+        "responseCode": 200,
+        "responseBody": "={ \"status\": \"success\", \"account_id\": \"{{ $json.account_id }}\", \"version\": \"v1\" }"
+      }
+    },
+    {
+      "id": "respond_b",
+      "name": "Respond: Pipeline B Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1700, 650],
+      "parameters": {
+        "responseCode": 200,
+        "responseBody": "={ \"status\": \"success\", \"account_id\": \"{{ $json.account_id }}\", \"version\": \"v2\", \"changes\": {{ $json.changelog.changes_count }} }"
+      }
+    }
+  ],
+  "connections": {
+    "webhook_demo": {
+      "main": [[{ "node": "extract_account_memo", "type": "main", "index": 0 }]]
+    },
+    "extract_account_memo": {
+      "main": [[{ "node": "parse_memo_json", "type": "main", "index": 0 }]]
+    },
+    "parse_memo_json": {
+      "main": [[{ "node": "generate_agent_spec", "type": "main", "index": 0 }]]
+    },
+    "generate_agent_spec": {
+      "main": [[
+        { "node": "save_to_github", "type": "main", "index": 0 },
+        { "node": "save_agent_spec_github", "type": "main", "index": 0 }
+      ]]
+    },
+    "save_to_github": {
+      "main": [[{ "node": "create_github_issue", "type": "main", "index": 0 }]]
+    },
+    "create_github_issue": {
+      "main": [[{ "node": "respond_a", "type": "main", "index": 0 }]]
+    },
+    "webhook_onboarding": {
+      "main": [[
+        { "node": "load_v1_memo", "type": "main", "index": 0 },
+        { "node": "extract_onboarding_memo", "type": "main", "index": 0 }
+      ]]
+    },
+    "extract_onboarding_memo": {
+      "main": [[{ "node": "apply_patch_generate_v2", "type": "main", "index": 0 }]]
+    },
+    "apply_patch_generate_v2": {
+      "main": [[{ "node": "save_v2_outputs", "type": "main", "index": 0 }]]
+    },
+    "save_v2_outputs": {
+      "main": [[{ "node": "respond_b", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "",
+    "saveManualExecutions": true
+  },
+  "staticData": null,
+  "tags": ["clara-answers", "pipeline-a", "pipeline-b"],
+  "meta": {
+    "description": "Clara Answers automation: Demo → v1 agent (Pipeline A) and Onboarding → v2 update (Pipeline B). Uses Groq free-tier API for LLM extraction. Stores outputs in GitHub repo. Creates tracking issues automatically.",
+    "setup_notes": "1. Import this JSON into n8n (Settings > Import Workflow)\n2. Set GROQ_API_KEY and GITHUB_TOKEN credentials\n3. Activate both webhooks\n4. POST to /webhook/demo-transcript with {transcript_text, account_id (optional)}\n5. POST to /webhook/onboarding-transcript with {transcript_text, account_id}"
+  }
+}

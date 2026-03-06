@@ -1,0 +1,67 @@
+ONBOARDING CALL TRANSCRIPT
+Account: Apex Fire Protection Services
+Date: [Onboarding Call - Post-Purchase]
+Participants: Onboarding Specialist (Clara Answers), Mike Donovan (Operations Manager), Janet Reyes (Dispatcher)
+
+---
+
+Onboarding Specialist: Hi Mike, thanks for joining. We also have Janet from your team on the line, which is great. Today we want to nail down all the routing and configuration details so we can get Clara set up correctly.
+
+Mike: Perfect. Janet runs our dispatch operation so she'll have the specific numbers and rules.
+
+Onboarding Specialist: Great. Let's start with business hours. We had Monday through Friday, 8 to 5 Eastern — is that still correct?
+
+Mike: It's actually 7:30 AM to 5:30 PM Eastern now. We pushed the start time earlier this quarter.
+
+Onboarding Specialist: Got it — 7:30 AM to 5:30 PM Eastern, Monday through Friday. Janet, let's talk about emergency routing. What's the on-call number Clara should transfer to?
+
+Janet: So our on-call dispatcher line is 614-555-0192. That's the direct number. If that doesn't answer within 45 seconds, Clara should try our backup line, which is 614-555-0847.
+
+Onboarding Specialist: And if both of those fail?
+
+Janet: If both fail, the message should say: "I was unable to reach our emergency dispatcher directly. Your information has been flagged as urgent and our on-call team will call you back within 15 minutes." Then she logs it and fires off an email alert to our ops team at ops@apexfireprotection.com.
+
+Onboarding Specialist: Perfect. What email system are you using? We'll set up the notification there.
+
+Janet: We use Gmail. The ops email address is ops@apexfireprotection.com.
+
+Onboarding Specialist: And the emergency definitions — we had four from the demo: sprinkler head activating or leaking, suppression system triggered, fire alarm panel showing active fault, and CO alarm. Any additions?
+
+Mike: Add "power failure on monitored panel" — that's emergency-level.
+
+Janet: And "water flow alarm." That's separate from a sprinkler head going off but it's still an emergency.
+
+Onboarding Specialist: So six triggers total. Got it. Now for the ServiceTrade constraint — can you clarify exactly which job types should never be created by the agent?
+
+Mike: Sprinkler system jobs and fire suppression system jobs. Both of those need to route through our project manager, Dave Torres, before anything gets logged. Clara should collect the info, confirm to the caller that someone will follow up, but not create any job record.
+
+Onboarding Specialist: Understood. Regular service visits, inspections, extinguisher service — those are fine to log?
+
+Mike: Correct. Extinguisher jobs, alarm panel service, inspections — all fine.
+
+Onboarding Specialist: What about transfer timeout? You mentioned wanting it fast.
+
+Janet: 45 seconds on the primary line. If no answer, move to the backup. Another 45 seconds on backup. If that fails, collect and log.
+
+Onboarding Specialist: Got it. And for non-emergency after-hours calls — the caller says they want to schedule an inspection or have a billing question — what should happen?
+
+Janet: Tell them our office opens at 7:30 AM Eastern Monday through Friday, take their name and number, and we'll call them back. For billing specifically, they can email billing@apexfireprotection.com.
+
+Onboarding Specialist: Perfect. Any special cases we haven't covered?
+
+Mike: If someone identifies as a property manager and says it's a code compliance issue — that should be flagged as priority but not emergency. Clara should collect their info and I'd like a note in the message that says "property manager compliance inquiry."
+
+Onboarding Specialist: I'll add that as a special routing note. Anything else?
+
+Janet: We'd want Clara to confirm at the end of every emergency call: "I've noted your name, callback number, and location. Our dispatcher has been alerted." Just so callers know something's happening.
+
+Onboarding Specialist: Absolutely. That's standard for the emergency close. Let's also confirm the office address — we had 4220 Industrial Parkway, Columbus, Ohio 43207.
+
+Mike: That's correct.
+
+Onboarding Specialist: Great. I think we have everything. I'll get the v2 configuration generated and send it over for your review before we go live.
+
+Mike: Sounds good. Thanks Janet.
+
+---
+END OF TRANSCRIPT
